@@ -81,3 +81,13 @@ variable "redis_maxmemory" {
   default     = "256mb"
 }
 
+variable "acl_users" {
+  description = "Extra Redis ACL users baked into redis.conf (survive restart). Map: name => { password, key_pattern }."
+  type = map(object({
+    password    = string
+    key_pattern = optional(string, "am-*-dev:*")
+  }))
+  default   = {}
+  sensitive = true
+}
+

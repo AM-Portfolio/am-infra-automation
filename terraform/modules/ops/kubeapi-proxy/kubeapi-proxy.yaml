@@ -19,10 +19,14 @@ data:
         listen 80;
         location / {
           proxy_http_version 1.1;
-          proxy_set_header Host $host;
+          # Always talk to the apiserver as itself. Incoming Host may be
+          # kubeapi-dev.asrax.in when tunnel httpHostHeader drifts — that
+          # yields a plain "404 page not found" and breaks Headlamp/kubectl.
+          proxy_set_header Host kubernetes.default.svc;
           proxy_set_header Authorization $http_authorization;
           proxy_set_header Connection "";
           proxy_ssl_server_name on;
+          proxy_ssl_name kubernetes.default.svc;
           proxy_ssl_verify off;
           proxy_buffering off;
           proxy_request_buffering off;

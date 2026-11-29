@@ -51,13 +51,30 @@ resource "kubernetes_persistent_volume_claim" "redis_pvc" {
 # ------------------------------------------------------------------------------
 # Redis — Official image (avoids bitnami/os-shell Docker Hub breakage)
 # ------------------------------------------------------------------------------
+locals {
+  # ACL users in redis.conf survive restart (unlike live ACL SETUSER when ACL SAVE is unavailable).
+  redis_acl_lines = [
+    for name, spec in var.acl_users :
+    "user ${name} on >${spec.password} ~${spec.key_pattern} &* +@all -@dangerous"
+  ]
+  redis_conf = join("\n", concat(
+    [
+      "requirepass ${var.redis_password}",
+      "maxmemory ${var.redis_maxmemory}",
+      "maxmemory-policy allkeys-lru",
+    ],
+    local.redis_acl_lines,
+    [""],
+  ))
+}
+
 resource "kubernetes_config_map" "redis_config" {
   metadata {
     name      = "redis-config"
     namespace = var.namespace
   }
   data = {
-    "redis.conf" = "requirepass ${var.redis_password}\nmaxmemory ${var.redis_maxmemory}\nmaxmemory-policy allkeys-lru\n"
+    "redis.conf" = local.redis_conf
   }
 }
 
