@@ -49,6 +49,10 @@ resource "kubernetes_stateful_set" "clickhouse" {
           name  = "clickhouse"
           image = var.clickhouse_image
           port { container_port = 8123 }
+          volume_mount {
+            name       = "data"
+            mount_path = "/var/lib/clickhouse"
+          }
           resources {
             requests = {
               cpu    = var.clickhouse_cpu_request
@@ -67,6 +71,17 @@ resource "kubernetes_stateful_set" "clickhouse" {
             name  = "CLICKHOUSE_PASSWORD"
             value = random_id.ch.hex
           }
+        }
+      }
+    }
+    # Traces, observations and scores live here. Without a claim every restart wiped them
+    # and could leave the schema migration half-done, which crash-loops langfuse-web.
+    volume_claim_template {
+      metadata { name = "data" }
+      spec {
+        access_modes = ["ReadWriteOnce"]
+        resources {
+          requests = { storage = var.clickhouse_storage_size }
         }
       }
     }

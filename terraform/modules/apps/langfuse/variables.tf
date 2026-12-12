@@ -47,6 +47,11 @@ variable "chart_version" {
   type    = string
   default = "1.5.0"
 }
+variable "clickhouse_storage_size" {
+  type    = string
+  default = "20Gi"
+}
+
 variable "clickhouse_image" {
   type    = string
   default = "clickhouse/clickhouse-server:24.8"
