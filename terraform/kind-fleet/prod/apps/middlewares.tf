@@ -39,6 +39,7 @@ resource "kubernetes_manifest" "middleware_global_cors_apps" {
           "http://127.0.0.1:9000",
           "https://am.asrax.in",
           "https://www.am.asrax.in",
+          "https://corp.asrax.in",
         ]
         accessControlAllowCredentials = true
         accessControlMaxAge           = 100
