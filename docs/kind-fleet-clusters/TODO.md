@@ -693,7 +693,7 @@ Resume flags: `-SkipBackup -SkipWipe -SkipTerraform -SkipPin` / `-StartFromWave 
 **Codified fleet fixes (no manual kubectl/vault after seed):**
 - Vault catalog: `TRIAL_GRANT_DELAY_HOURS` / `REFERRAL_*` numerics, `KAFKA_ENABLED=false` (subscription + notification + oms), full `am-agents` ops keys + `SUPPORT_AGENT_GATEWAY_PORT=8080`, `am-market-data.URL`, **`am-news`**, **`am-user-platform`**, **`am-oms`**, **`am-qa-agents`** (+ `runtime/modules/qa`), **`am-asrax-corp`**, **`am-mkt-agents`**, **`am-resume`**, identity `AM_MCP_*`
 - GitOps `dev/apps`: **`am-oms`**, **`am-news`**, **`am-user-platform`**, **`am-asrax-corp`**, … (+ image-tags); **`am-asrax-ui`** + agents UIs live under `dev/agents` / `prod/agents`
-- **n8n** Argo Application under `{env}/agents/n8n.yaml` (destination platform NS `n8n`); platform TF still seeds `n8n-secrets` + NodePort/route
+- **n8n** Argo Application under `{env}/agents/n8n.yaml` — **prod** dest `am-prod-apps` / NS `n8n` (apps TF: NS + NodePort 30567; copy `n8n-secrets` with same `N8N_ENCRYPTION_KEY`). Infra Traefik bridge → apps `:30567`. Dev remains `am-dev-apps` / `n8n`.
 - `setup-g25-vault-auth.ps1`: `ghcr-creds` alias + `am-apps-read` covers `apps/` and legacy `secret/data/dev/*`
 - stores `db_users`: `am_subscription_user`, `am_user_platform_user` + dedicated DB ownership after restore
 - GitOps / helm: support-agent port 8080 + worker replicas 0; email `KAFKA_REQUIRED=false`; pin script never writes `tag:"""`; corp/asrax-ui/mkt-portal `values.dev.yaml`; qa vault paths → `apps/data/dev/...`

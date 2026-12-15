@@ -313,36 +313,14 @@ module "route_lago" {
   depends_on = [module.lago]
 }
 
-module "n8n" {
-  source               = "../../../modules/apps/n8n"
-  environment          = local.env
-  root_domain          = local.domain
-  namespace            = "n8n"
-  db_host              = local.pg_host
-  db_name              = "platform"
-  db_user              = "n8n"
-  db_schema            = "n8n"
-  db_password          = var.n8n_db_password
-  redis_host           = local.redis_host
-  redis_password       = var.redis_password
-  redis_db             = 4
-  worker_replicas      = 1
-  node_port            = 30567
-  enable_gateway       = true
-  gateway_same_cluster = local.gateway_same_cluster
-  image_repository     = "n8nio/n8n"
-  image_tag            = "1.109.2"
-  cpu_request          = module.sizing.n8n.cpu_request
-  cpu_limit            = module.sizing.n8n.cpu_limit
-  memory_request       = module.sizing.n8n.memory_request
-  memory_limit         = module.sizing.n8n.memory_limit
+# n8n Helm + secrets moved to am-prod-apps (Argo n8n-prod + apps/n8n-runtime.tf).
+# Before applying this stack after the move: terraform state rm 'module.n8n' (and
+# related addresses) so TF does not uninstall the old infra release mid-cutover.
+# Infra Traefik keeps publishing n8n.asrax.in → apps control-plane NodePort 30567.
 
-  depends_on = [module.namespaces, module.sizing, module.keycloak, module.image_preload_3d]
-}
-
+# Always bridge: prod n8n runs on am-prod-apps even when other platform UIs co-locate on infra.
 module "route_n8n" {
   source = "../../../modules/core/cross-cluster-http"
-  count  = local.cross_cluster_routes ? 1 : 0
   providers = {
     kubernetes = kubernetes.infra
     kubectl    = kubectl.infra
@@ -353,11 +331,9 @@ module "route_n8n" {
   host_label   = "n8n"
   service_name = "n8n-platform"
   service_port = 5678
-  backend_host = "am-${local.env}-platform-control-plane"
-  backend_ip   = local.platform_ip
-  backend_port = module.n8n.node_port
-
-  depends_on = [module.n8n]
+  backend_host = "am-${local.env}-apps-control-plane"
+  backend_ip   = try(data.external.apps_node_ip.result.ip, "")
+  backend_port = 30567
 }
 
 module "growthbook" {
@@ -816,7 +792,7 @@ output "auth_host" { value = module.keycloak.auth_host }
 output "argocd_host" { value = module.argocd.argocd_host }
 output "temporal_host" { value = module.temporal.ui_host }
 output "lago_host" { value = module.lago.ui_host }
-output "n8n_host" { value = module.n8n.ui_host }
+output "n8n_host" { value = "n8n.${local.domain}" }
 output "growthbook_host" { value = module.growthbook.ui_host }
 output "openproject_host" { value = module.openproject.ui_host }
 output "litellm_host" { value = module.litellm.ui_host }
