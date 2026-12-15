@@ -82,6 +82,7 @@ module "edge" {
   # Prod uses bare product hosts (vault.asrax.in, …). Do NOT list grafana/loki/prometheus —
   # those are the shared obs hub (laptop interim → VPS2), owned by the Grafana host tunnel only.
   https_names = [
+    "qa",
     "vault",
     "minio",
     "s3",

@@ -21,6 +21,7 @@ module "edge" {
   # nonsensitive: boolean gate only — token/account stay sensitive on the provider
   manage_cloudflare     = nonsensitive(var.cloudflare_api_token != "" && var.cloudflare_account_id != "")
   https_names = [
+    "qa",
     "vault",
     "minio",
     "s3",
