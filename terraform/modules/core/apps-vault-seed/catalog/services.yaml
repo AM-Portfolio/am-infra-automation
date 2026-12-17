@@ -179,6 +179,14 @@ services:
       AM_USER_PLATFORM_DB_USER: "am_user_platform_user"
       AM_USER_PLATFORM_DB_PASSWORD: null
 
+  am-dev-agent:
+    keys:
+      # Shared Temporal server (dev + prod hosts resolve to the same server). One namespace per env.
+      # gRPC :7233 is plain today (no TLS); front it with TLS before sending tokens.
+      TEMPORAL_HOST: "temporal-rpc-__ENV__.asrax.in:7233"
+      TEMPORAL_NAMESPACE: "dev-agent-__ENV__"
+      TEMPORAL_TASK_QUEUE: "am-dev-agent"
+
   am-qa-agents:
     keys:
       # Overridden in locals with real postgres URL (same shape as DATABASE_URL)
