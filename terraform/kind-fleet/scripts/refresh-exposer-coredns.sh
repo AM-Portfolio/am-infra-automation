@@ -103,6 +103,7 @@ def run(cmd, check=True, input=None):
 cm = run(["kubectl", "-n", "kube-system", "get", "configmap", "coredns", "-o", "json"])
 doc = json.loads(cm)
 corefile = doc["data"]["Corefile"]
+live_corefile = corefile  # as read, before the edits below strip our own hosts block
 
 # One-line health { lameduck Ns } crashes CoreDNS — normalize before other edits.
 corefile = re.sub(
@@ -131,7 +132,9 @@ m = re.search(r"(^[ \t]*forward[ \t]+)", corefile, re.MULTILINE)
 if not m:
     print(f"ERROR: no forward plugin in Corefile ({role})", file=sys.stderr)
     sys.exit(1)
-new_core = corefile[: m.start()] + block + "\n    " + corefile[m.start() :]
+# Write forward with a fixed indent. Keeping its old indent added 4 spaces per run, so every
+# timer run saw a "change", restarted CoreDNS and grew the ConfigMap towards the 1 MiB limit.
+new_core = corefile[: m.start()] + block + "\n    " + corefile[m.start() :].lstrip(" \t")
 
 dns1 = os.environ.get("AM_DOCKER_DNS1", "8.8.8.8")
 dns2 = os.environ.get("AM_DOCKER_DNS2", "8.8.4.4")
@@ -148,7 +151,7 @@ new_core2, fwd_n = fwd_pat.subn(_fwd_repl, new_core, count=1)
 if fwd_n:
     new_core = new_core2
 
-if new_core == corefile:
+if new_core == live_corefile:
     print(f"coredns hosts+forward already ok exposer={exposer} env={env} role={role}")
     sys.exit(0)
 
