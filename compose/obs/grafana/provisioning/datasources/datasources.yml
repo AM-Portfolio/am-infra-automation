@@ -14,6 +14,14 @@ datasources:
     access: proxy
     url: http://loki:3100
     editable: false
+    jsonData:
+      # A log line with a trace id gets a button that opens the trace. Python services write trace_id, Java ones traceId.
+      derivedFields:
+        - name: Trace
+          matcherRegex: '"trace_?[iI]d":\s*"([a-f0-9]{32})"'
+          datasourceUid: tempo
+          url: '$${__value.raw}'
+          urlDisplayLabel: Open the trace
   - name: Tempo
     type: tempo
     uid: tempo
@@ -23,6 +31,11 @@ datasources:
     jsonData:
       tracesToLogsV2:
         datasourceUid: loki
+        # From a span to every log line of its trace, in all services. $$ is one dollar sign in these files.
+        spanStartTimeShift: -2m
+        spanEndTimeShift: 2m
+        customQuery: true
+        query: '{namespace=~"am-.+"} |= "$${__trace.traceId}"'
       tracesToMetrics:
         datasourceUid: prometheus
       serviceMap:
